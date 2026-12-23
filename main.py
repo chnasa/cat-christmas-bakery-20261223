@@ -8,7 +8,7 @@ Writes /output/entry.png (1024x1024). No network, no randomness, no clock.
 """
 import os
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 S = 2  # supersample factor; all coordinates are in 1024-space
 W = H = 1024
@@ -141,7 +141,7 @@ def door_and_shelf(c):
     c.line([(84, 404), (76, 438)], INK, 4)
     c.line([(152, 404), (160, 438)], INK, 4)
     c.rrect((40, 438, 196, 516), 12, CREAM, BROWN_D, 5)
-    c.text((118, 479), "CLOSED", 31, CRAN_D)
+    c.text((118, 479), "CLOSED", 34, CRAN_D)
     # shelf of jars above the door
     c.rrect((30, 150, 246, 166), 6, WOOD)
     for x, col in ((52, CRAN), (104, GOLD), (156, GREEN), (204, AMBER)):
@@ -314,6 +314,7 @@ def counter(c):
 
 
 def gingerbread_house(c):
+    c.ellipse((640, 716, 872, 740), (90, 56, 34, 100))
     # house body + roof on the counter
     c.rrect((656, 612, 856, 726), 8, (164, 102, 58), BROWN_D, 4)
     c.poly([(632, 620), (756, 528), (880, 620)], (128, 74, 42), BROWN_D, 4)
@@ -343,6 +344,7 @@ def gingerbread_house(c):
 
 
 def customers(c):
+    c.ellipse((846, 718, 1020, 740), (90, 56, 34, 100))
     # mouse in a green scarf, holding up one gold coin
     c.line([(872, 708), (838, 730)], PINK, 6)  # tail
     c.ellipse((852, 642, 922, 728), GREY)
@@ -393,20 +395,18 @@ def counter_props(c):
     c.arc((330, 660, 372, 706), 270, 90, CRAN, 10)
     c.ellipse((282, 644, 340, 664), (122, 74, 46))
     paw_print(c, 311, 688, 10, CREAM)
-    for x in (298, 322):
-        c.line([(x, 640), (x - 8, 620), (x + 6, 602), (x - 4, 584)],
-               (255, 255, 255, 170), 6)
-    # rolling pin resting on the counter top
-    c.rrect((392, 712, 540, 736), 12, (222, 184, 138))
-    c.rrect((362, 718, 394, 730), 6, BROWN)
-    c.rrect((538, 718, 570, 730), 6, BROWN)
+    for x in (300, 320):
+        c.line([(x, 638), (x - 6, 618), (x + 4, 600)],
+               (255, 255, 255, 150), 5)
+    # soft contact shadows grounding the counter props
+    c.ellipse((386, 724, 560, 742), (90, 56, 34, 90))
 
 
 def arms(c):
     # left paw raised in a "shh" hush right by the mouth
     c.line([(356, 580), (408, 492)], GINGER, 52)
-    c.ellipse((400, 414, 460, 502), GINGER_L)
-    for x in (416, 430, 444):
+    c.ellipse((394, 406, 466, 510), GINGER_L)
+    for x in (414, 430, 446):
         c.line([(x, 428), (x, 456)], GINGER_D, 5)
     # right arm squeezing a piping bag over the gingerbread roof
     c.line([(584, 580), (678, 560)], GINGER, 52)
@@ -435,10 +435,16 @@ def draw():
     customers(c)
     counter_props(c)
     arms(c)
-    # warm vignette glow
+    # warm spotlight on the hero, darkened corners so the eye lands on the cat
     glow = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse((-200 * S, -260 * S, 1224 * S, 900 * S), fill=(255, 190, 110, 26))
+    gd.ellipse((-200 * S, -260 * S, 1224 * S, 900 * S), fill=(255, 190, 110, 30))
+    mask = Image.new("L", (W * S, H * S), 0)
+    md = ImageDraw.Draw(mask)
+    md.ellipse((-260 * S, -340 * S, 1284 * S, 1180 * S), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(140 * S))
+    dark = Image.new("RGBA", (W * S, H * S), (8, 26, 32, 150))
+    glow = Image.composite(glow, dark, mask)
     c.img = Image.alpha_composite(c.img.convert("RGBA"), glow).convert("RGB")
     return c.img.resize((W, H), Image.LANCZOS)
 
